@@ -9,7 +9,7 @@ The long-term plan is to have it run by itself (predict passes, record, decode, 
 
 ## Why
 
-I've always liked space, and I want to work in the space industry after uni, so I wanted something real to build rather than just reading about it. I'm pretty new to radio signals. A lot of this is me figuring things out as I go, using AI and whatever websites I can find, and writing down what I learn in `notes/`.
+I've always liked space, so I wanted something real to build rather than just reading about it. I'm pretty new to radio signals. A lot of this is me figuring things out as I go, using AI and whatever websites I can find, and writing down what I learn in `notes/`.
 
 ## Hardware
 
