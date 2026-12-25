@@ -7,6 +7,10 @@ The long-term plan is to have it run by itself (predict passes, record, decode, 
 ![first waterfall](images/2026-12-25_1231_waterfall.png)
 *My first ever recording (25 Dec 2026). Not much to look at yet. There's a faint smudge at 137.9 MHz which I'm pretty sure is the satellite.*
 
+## Why
+
+I've always liked space, and I want to work in the space industry after uni, so I wanted something real to build rather than just reading about it. I'm pretty new to radio signals. A lot of this is me figuring things out as I go, using AI and whatever websites I can find, and writing down what I learn in `notes/`.
+
 ## Hardware
 
 Got all of this for Christmas 2026:
