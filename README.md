@@ -7,6 +7,14 @@ The long-term plan is to have it run by itself (predict passes, record, decode, 
 ![first waterfall](images/2026-12-25_1231_waterfall.png)
 *My first ever recording (25 Dec 2026). Not much to look at yet. There's a faint smudge at 137.9 MHz which I'm pretty sure is the satellite.*
 
+## Hardware
+
+Got all of this for Christmas 2026:
+
+- Raspberry Pi 4 (4GB) in a basic case with stick-on heatsinks. Runs warm, around 70°C when it's compiling flat out, but it's fine
+- RTL-SDR Blog V3 dongle (from [rtl-sdr.com](https://www.rtl-sdr.com/)), R820T tuner
+- The multipurpose dipole kit that comes with it, set up as a V-dipole on the little tripod
+
 ## How it fits together
 
 ```
