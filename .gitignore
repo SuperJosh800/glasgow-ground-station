@@ -1,0 +1,31 @@
+# Raw recordings: gigabytes each, never commit
+*.u8
+*.cu8
+*.cs16
+*.cf32
+*.wav
+*.ziq
+*.raw
+*.soft
+*.cadu
+
+# Local config and secrets (real location, keys, tokens)
+*.env
+!*.env.example
+.env*
+
+# Decoder output folders
+output/
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

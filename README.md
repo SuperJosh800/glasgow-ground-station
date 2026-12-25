@@ -1,0 +1,51 @@
+# glasgow-ground-station
+
+My home satellite ground station in Glasgow. It's a Raspberry Pi 4 + an RTL-SDR dongle + a cheap V-dipole, pulling weather images down from the Russian Meteor-M satellites as they fly over.
+
+The long-term plan is to have it run by itself (predict passes, record, decode, upload), put the results on my portfolio site, and eventually turn it into a SatNOGS station, since there isn't really a working one round here at the moment.
+
+![first waterfall](images/2026-12-25_1231_waterfall.png)
+*My first ever recording (25 Dec 2026). Not much to look at yet. There's a faint smudge at 137.9 MHz which I'm pretty sure is the satellite.*
+
+## How it fits together
+
+```
+Meteor-M (137.9 MHz)
+   |
+V-dipole antenna  ->  RTL-SDR  --usb-->  Pi 4
+                                          |  records raw IQ (~245 MB/min)
+                                          |  SatDump (in docker) decodes it
+                                          v
+                                   laptop / "mission control"  (todo)
+```
+
+## What's in here
+
+- `docker/Dockerfile` - SatDump build for the Pi (cli only, no gui)
+- `scripts/record_pass.sh` - records a pass with rtl_sdr
+- `scripts/check_pass.py` - quick check for whether there's actually a signal at 137.1 / 137.9 in a recording
+- `scripts/waterfall.py` - turns a recording into a waterfall png
+- `config/station.env.example` - settings. Coords are just Glasgow city centre, not my house
+- `notes/` - my log of what I tried and what broke
+
+## Running it
+
+On the Pi:
+
+```bash
+sudo apt install -y rtl-sdr python3-numpy python3-pil
+scripts/record_pass.sh 13 meteor_n24
+python3 scripts/check_pass.py ~/recordings/<file>.u8
+python3 scripts/waterfall.py ~/recordings/<file>.u8
+```
+
+Recordings are huge (an 8 min pass is ~2GB) so they're gitignored.
+
+## Todo
+
+- [x] get the pi + sdr + antenna working, record a pass
+- [ ] actually decode an image
+- [ ] pass prediction + automatic recording
+- [ ] laptop side: database + grafana
+- [ ] push results to my site (cloudflare)
+- [ ] SatNOGS
