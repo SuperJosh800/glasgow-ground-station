@@ -34,6 +34,10 @@ V-dipole antenna  ->  RTL-SDR  --usb-->  Pi 4
 ## What's in here
 
 - `docker/Dockerfile` - SatDump build for the Pi (cli only, no gui)
+- `scripts/auto_record.py` - runs the station: predicts each pass, records it, measures the signal, decodes it with SatDump, then moves the results to my laptop
+- `scripts/sync_to_laptop.sh` - rsyncs finished passes to the laptop and frees up the SD card
+- `scripts/passes.py` - lists upcoming passes
+- `scripts/analyse_pass.py` - signal strength over time + waterfall for a recording
 - `scripts/record_pass.sh` - records a pass with rtl_sdr
 - `scripts/check_pass.py` - quick check for whether there's actually a signal at 137.1 / 137.9 in a recording
 - `scripts/waterfall.py` - turns a recording into a waterfall png
@@ -56,8 +60,9 @@ Recordings are huge (an 8 min pass is ~2GB) so they're gitignored.
 ## Todo
 
 - [x] get the pi + sdr + antenna working, record a pass
-- [ ] actually decode an image
-- [ ] pass prediction + automatic recording
+- [x] actually decode an image
+- [x] pass prediction + automatic recording
+- [x] automatic decoding (SatDump) + sync to laptop
 - [ ] laptop side: database + grafana
 - [ ] push results to my site (cloudflare)
 - [ ] SatNOGS
