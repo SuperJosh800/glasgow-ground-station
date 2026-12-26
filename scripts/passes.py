@@ -5,7 +5,8 @@ Usage: python3 scripts/passes.py [hours] [min_elevation_deg]
   e.g. python3 scripts/passes.py 24 30
 
 Downloads current orbit data (TLEs) from CelesTrak, then prints each pass:
-rise time, time and height of the highest point, set time, rise/set direction.
+rise time, time and height of the highest point, set time, and the direction
+of the rise, the highest point and the set.
 Times are UK local time. Uses the station coords from config/station.env
 (or the rough city-centre ones in station.env.example).
 Needs: pip install skyfield  (or: sudo apt install python3-skyfield)
@@ -64,18 +65,18 @@ def main():
             elif e == 1:
                 peak = t
             elif e == 2 and rise is not None and peak is not None:
-                el = (sat - here).at(peak).altaz()[0].degrees
+                el, az_peak = [a.degrees for a in (sat - here).at(peak).altaz()[:2]]
                 az_rise = (sat - here).at(rise).altaz()[1].degrees
                 az_set = (sat - here).at(t).altaz()[1].degrees
                 if el >= MIN_EL:
-                    passes.append((rise, peak, t, el, name, az_rise, az_set))
+                    passes.append((rise, peak, t, el, name, az_rise, az_peak, az_set))
                 rise = peak = None
 
     fmt = lambda t: t.utc_datetime().astimezone(UK).strftime("%a %H:%M")
-    print(f"{'satellite':<12} {'rises':<10} {'highest':<10} {'max':>4}  {'sets':<10} path")
-    for rise, peak, set_, el, name, azr, azs in sorted(passes, key=lambda p: p[0].tt):
+    print(f"{'satellite':<12} {'rises':<10} {'highest':<10} {'max':>4}  {'sets':<10} path (rise -> highest -> set)")
+    for rise, peak, set_, el, name, azr, azp, azs in sorted(passes, key=lambda p: p[0].tt):
         print(f"{name:<12} {fmt(rise):<10} {fmt(peak):<10} {el:3.0f}°  {fmt(set_):<10} "
-              f"{compass(azr)} -> {compass(azs)}")
+              f"{compass(azr)} -> {compass(azp)} -> {compass(azs)}")
 
 
 if __name__ == "__main__":
