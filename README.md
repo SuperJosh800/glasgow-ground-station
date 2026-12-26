@@ -4,6 +4,9 @@ My home satellite ground station in Glasgow. It's a Raspberry Pi 4 + an RTL-SDR 
 
 The long-term plan is to have it run by itself (predict passes, record, decode, upload), put the results on my portfolio site, and eventually turn it into a SatNOGS station, since there isn't really a working one round here at the moment.
 
+![first decoded image](passes/2026-12-25_1408_M2-4/preview.jpg)
+*First decoded image, 25 Dec 2026, Meteor-M N2-4 passing straight overhead. False colour from channels 1 and 2. [More about this pass](passes/2026-12-25_1408_M2-4/)*
+
 ![first waterfall](images/2026-12-25_1231_waterfall.png)
 *My first ever recording (25 Dec 2026). Not much to look at yet. There's a faint smudge at 137.9 MHz which I'm pretty sure is the satellite.*
 
@@ -43,6 +46,7 @@ V-dipole antenna  ->  RTL-SDR  --usb-->  Pi 4
 - `scripts/waterfall.py` - turns a recording into a waterfall png
 - `config/station.env.example` - settings. Coords are just Glasgow city centre, not my house
 - `notes/` - my log of what I tried and what broke
+- `passes/` - decoded passes worth keeping: images, telemetry and the raw decoded frames
 
 ## Running it
 
