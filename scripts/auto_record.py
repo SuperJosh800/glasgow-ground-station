@@ -4,6 +4,8 @@
 Usage (on the Pi):
   nohup python3 scripts/auto_record.py > ~/recordings/auto_record.log 2>&1 &
   python3 scripts/auto_record.py --dry-run     # show the next passes, record nothing
+  python3 scripts/auto_record.py --test FILE.u8   # run analyse + decode on an existing
+                                                  # recording (nothing deleted or synced)
 
 For each pass:
   1. download fresh orbit data (TLEs), find the next pass above MIN_ELEVATION
@@ -147,6 +149,8 @@ def record(p, raw):
 def decode(raw, pass_dir, freq_mhz):
     """Run SatDump in docker on the recording. Returns (ok, image list, seconds)."""
     shift = CENTRE_HZ - int(round(freq_mhz * 1e6))   # e.g. 137.9 MHz -> -400000: moves it to the middle
+    out = os.path.join(pass_dir, "decoded")
+    shutil.rmtree(out, ignore_errors=True)           # start clean, so old images aren't counted
     t0 = time.time()
     cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
            "-v", f"{pass_dir}:/data", SATDUMP_IMAGE,
@@ -157,7 +161,6 @@ def decode(raw, pass_dir, freq_mhz):
         result = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT)
     seconds = round(time.time() - t0)
     images = []
-    out = os.path.join(pass_dir, "decoded")
     if os.path.isdir(out):
         for root, _, files in os.walk(out):
             for f in files:
@@ -208,7 +211,45 @@ def process(ts, here, p, pass_dir, raw, started):
         json.dump(meta, f, indent=2)
 
 
+def test_pipeline(src):
+    """Analyse + decode an existing recording, to check the pipeline works on this machine."""
+    name = os.path.splitext(os.path.basename(src))[0]
+    test_dir = os.path.join(os.path.dirname(REC_DIR.rstrip("/")), "recordings_test", name)
+    os.makedirs(test_dir, exist_ok=True)
+    raw = os.path.join(test_dir, name + ".u8")
+    if not os.path.exists(raw):
+        try:
+            os.link(src, raw)            # instant, no extra space (same disk)
+        except OSError:
+            shutil.copy(src, raw)
+    log(f"testing on {src} in {test_dir}")
+    profile = analyse_pass.signal_profile(raw, CENTRE_HZ, SAMPLE_RATE)
+    summary = analyse_pass.summarise(profile)
+    log(f"signal: {summary}")
+    analyse_pass.waterfall(raw, os.path.join(test_dir, "waterfall.png"), CENTRE_HZ, SAMPLE_RATE)
+    log("waterfall saved")
+    if not shutil.which("docker"):
+        log("FAIL: docker not found")
+    elif (summary["peak_snr_db"] or 0) < DECODE_MIN_DB:
+        log(f"signal below {DECODE_MIN_DB} dB, the recorder would not decode this one")
+    else:
+        log("decoding with SatDump (a few minutes)...")
+        ok, images, secs = decode(raw, test_dir, summary["frequency_mhz"])
+        log(f"decode {'OK' if ok else 'FAILED'}: {len(images)} images in {secs}s")
+        for i in images:
+            log(f"  {i}")
+        if not ok:
+            log("last lines of satdump.log:")
+            for line in open(os.path.join(test_dir, "satdump.log")).read().splitlines()[-15:]:
+                print("    " + line)
+    os.remove(raw)                       # removes only the test link, not your recording
+    log(f"results in {test_dir}")
+
+
 def main():
+    if "--test" in sys.argv:
+        test_pipeline(os.path.expanduser(sys.argv[sys.argv.index("--test") + 1]))
+        return
     os.makedirs(REC_DIR, exist_ok=True)
     ts = load.timescale()
     here = wgs84.latlon(float(CFG.get("STATION_LAT", 55.86)), float(CFG.get("STATION_LON", -4.25)),
