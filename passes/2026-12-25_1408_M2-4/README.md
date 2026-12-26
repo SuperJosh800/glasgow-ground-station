@@ -3,7 +3,7 @@
 ![false colour](preview.jpg)
 
 My first actual image. Meteor-M N2-4, almost straight overhead (~90°), going SSE -> NNW.
-Antenna was the V-dipole laid flat in the middle of the patio, Christmas lights off.
+Antenna was the V-dipole laid flat in the middle of the patio.
 
 ## Signal
 
