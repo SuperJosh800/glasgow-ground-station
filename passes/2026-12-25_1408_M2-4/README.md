@@ -11,10 +11,18 @@ Antenna was the V-dipole laid flat in the middle of the patio, Christmas lights 
 - Peak **9.2 dB** above the noise at 14:15, when it was overhead
 - Recorded raw with rtl_sdr (2.048 MS/s, gain 40), decoded afterwards with SatDump in docker
 
+![waterfall](waterfall.png)
+
+Waterfall of the whole 13 min recording (frequency left to right, time top to bottom). The satellite is the
+bright block under the 137.9 MHz mark, strongest ~7 min in (14:15). The two thin vertical lines are spurs
+from the dongle itself, not from space. The dark column above and below the signal is just a side effect of
+how my script normalises the brightness, not a real dip.
+
 ## Files
 
 | File | What it is |
 | --- | --- |
+| `waterfall.png` | The raw signal over the whole recording |
 | `MSU-MR-1.png` | Channel 1, visible (~0.5-0.7 µm) |
 | `MSU-MR-2.png` | Channel 2, near infrared (~0.7-1.1 µm) |
 | `MSU-MR-4.png` | Channel 4, infrared (~3.5-4.1 µm) |
