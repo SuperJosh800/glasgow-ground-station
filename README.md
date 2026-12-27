@@ -41,6 +41,9 @@ V-dipole antenna  ->  RTL-SDR  --usb-->  Pi 4
 - `scripts/auto_record.py` - runs the station: predicts each pass, records it, measures the signal, decodes it with SatDump, then moves the results to my laptop
 - `scripts/sync_to_laptop.sh` - rsyncs finished passes to the laptop and frees up the SD card
 - `scripts/passes.py` - lists upcoming passes
+- `scripts/summary.py` - one line per recorded pass
+- `scripts/build_site.py` + `site/` - builds the website from the pass folders
+- `scripts/publish_site.sh` - builds the site on the laptop and deploys it to Cloudflare Pages when there's a new pass
 - `scripts/analyse_pass.py` - signal strength over time + waterfall for a recording
 - `scripts/record_pass.sh` - records a pass with rtl_sdr
 - `scripts/check_pass.py` - quick check for whether there's actually a signal at 137.1 / 137.9 in a recording
@@ -69,5 +72,5 @@ Recordings are huge (an 8 min pass is ~2GB) so they're gitignored.
 - [x] pass prediction + automatic recording
 - [x] automatic decoding (SatDump) + sync to laptop
 - [ ] laptop side: database + grafana
-- [ ] push results to my site (cloudflare)
+- [x] website on Cloudflare Pages, updated after every pass
 - [ ] SatNOGS
