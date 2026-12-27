@@ -173,7 +173,7 @@ def decode(raw, pass_dir, freq_mhz):
 
 
 def process(ts, here, p, pass_dir, raw, started):
-    meta = {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in p.items() if k != "_sat"}
+    meta = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in p.items() if k != "_sat"}
     meta.update(centre_hz=CENTRE_HZ, sample_rate=SAMPLE_RATE, gain_db=float(GAIN_DB),
                 recording_started=started.isoformat(),
                 raw_size_bytes=os.path.getsize(raw) if os.path.exists(raw) else 0)
@@ -272,10 +272,16 @@ def main():
             continue
         log(f"next: {nxt['satellite']} rises {nxt['rise'].astimezone():%a %H:%M}, "
             f"max {nxt['max_elevation_deg']} deg {nxt['rise_dir']}->{nxt['peak_dir']}->{nxt['set_dir']}")
-        wait = (nxt["rise"] - timedelta(seconds=60) - datetime.now(timezone.utc)).total_seconds()
-        if wait > 0:
-            time.sleep(wait)
         done.add((nxt["satellite"], nxt["rise"].strftime("%Y%m%d%H%M")))
+        # Sleep in short steps and re-check the real clock each time. The Pi has no clock
+        # battery: if it syncs its time over the network after we start waiting, one long
+        # sleep would wake up late and miss the pass.
+        start = nxt["rise"] - timedelta(seconds=60)
+        while datetime.now(timezone.utc) < start:
+            time.sleep(min(30, (start - datetime.now(timezone.utc)).total_seconds()))
+        if datetime.now(timezone.utc) > nxt["set"] - timedelta(seconds=60):
+            log(f"missed {nxt['satellite']} {nxt['rise'].astimezone():%H:%M} (woke up after it had set), skipping")
+            continue
 
         sat_short = nxt["satellite"].replace("METEOR-", "").replace(" ", "-")
         name = f"{nxt['rise'].astimezone():%Y%m%d_%H%M}_{sat_short}_{nxt['max_elevation_deg']:.0f}deg"
