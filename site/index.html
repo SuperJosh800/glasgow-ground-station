@@ -5,144 +5,184 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glasgow Ground Station</title>
 <meta name="description" content="Weather satellite images from Meteor-M, received and decoded by my home ground station in Glasgow.">
+<meta name="color-scheme" content="dark light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
+  /* Dark ("coffee night") is the default. Visitors whose device is set to light mode get "cream & brown". */
   :root {
-    color-scheme: light;
-    --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e2e2de;
-    --text-primary: #191919; --text-secondary: #666666;
-    --grid: #ececea; --axis: #9a9a96;
-    --series-1: #257de0; --series-2: #f47230;
-    --good: #008a17; --muted-bg: #efefec;
+    color-scheme: dark;
+    --bg: #1E1712; --card: #261D17; --ink: #F1E6D6; --body: #D9CBB8; --muted: #B3A28C;
+    --faint: #7A6A5A; --line: #3A2E25; --axis: #4A3B30;
+    --good: #8DBCE6; --good-hover: #B8D6F2; --bad: #E8995A;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: light) {
     :root {
-      color-scheme: dark;
-      --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
-      --text-primary: #efefef; --text-secondary: #9c9c9c;
-      --grid: #262626; --axis: #6a6a6a;
-      --series-1: #338ced; --series-2: #e76624;
-      --good: #0aac23; --muted-bg: #222222;
+      color-scheme: light;
+      --bg: #F6EFE3; --card: #FBF6EE; --ink: #3B2A1E; --body: #4E3B2D; --muted: #6E5A4A;
+      --faint: #A8957F; --line: #E4D8C5; --axis: #D3C4AE;
+      --good: #2E5E8C; --good-hover: #1F4468; --bad: #A9501B;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
-  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 18px; margin: 0 0 12px; }
-  .sub { color: var(--text-secondary); margin: 0 0 24px; }
-  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 20px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .tile .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .tile .k { color: var(--text-secondary); font-size: 13px; }
-  .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
-  .hero img { width: 100%; border-radius: 8px; display: block; background: #000; }
-  .muted { color: var(--text-secondary); font-size: 13px; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--good); } a:hover { color: var(--good-hover); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
+  nav { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; padding: 22px 24px; font-size: 14px; }
+  nav .links { display: flex; gap: 22px; flex-wrap: wrap; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .1em; color: var(--bad); margin-top: 40px; }
+  h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1.02; margin: 14px 0 0; max-width: 960px; }
+  .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 720px; margin: 22px 0 40px; }
+  h2 { font-size: clamp(32px, 4vw, 44px); line-height: 1.1; margin: 0 0 16px; }
+  h3 { font-size: 18px; margin: 0 0 10px; font-weight: 600; }
+  section.wrap { margin-top: 80px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .empty { color: var(--muted); padding: 20px 0; }
+
+  figure.hero { max-width: 1376px; margin: 0 auto; padding: 0 24px; }
+  figure.hero img { display: block; width: 100%; max-height: 640px; object-fit: cover; border-radius: 4px; background: #000; }
+  figure.hero figcaption { max-width: 1072px; margin: 14px auto 0; font-size: 14px; color: var(--muted); }
+  figure.hero figcaption b { color: var(--ink); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; border-top: 2px solid var(--ink); padding-top: 24px; }
+  .stats .v { font-family: "Instrument Serif", Georgia, serif; font-size: clamp(40px, 5vw, 64px); line-height: 1; font-variant-numeric: tabular-nums; }
+  .stats .v small { font-size: .45em; }
+  .stats .k { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .split { display: flex; flex-wrap: wrap; gap: 48px; }
+  .split > .text { flex: 1 1 300px; }
+  .split > .chart { flex: 1.4 1 460px; min-width: 0; }
+  ol.findings { margin: 20px 0 0; padding-left: 22px; font-size: 17px; color: var(--body); display: flex; flex-direction: column; gap: 14px; }
+  ol.findings b { color: var(--ink); }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--faint); display: inline-block; }
+  .dot.ok { background: var(--good); border-color: var(--good); }
+  .dot.bad { background: var(--bad); border-color: var(--bad); }
+  .sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  svg text { fill: var(--muted); font-size: 12px; font-family: Inter, system-ui, sans-serif; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  th, td { text-align: left; padding: 13px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  tbody tr:last-child td { border-bottom: none; }
   td.num, th.num { text-align: right; }
   tbody tr.click { cursor: pointer; }
-  tbody tr.click:hover, tbody tr.sel { background: var(--muted-bg); }
-  .scroll { overflow-x: auto; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
-  .badge .dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--series-1); }
-  .badge.ok .dot { background: var(--series-1); }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  tbody tr.click:hover, tbody tr.sel { background: var(--card); }
+  .res-ok { color: var(--good); font-weight: 600; }
+  .res-bad { color: var(--bad); }
+  .res-weak { color: var(--muted); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
   .gallery a { color: inherit; text-decoration: none; font-size: 13px; }
-  .gallery img { width: 100%; border-radius: 6px; display: block; background: #000; aspect-ratio: 1568/1096; object-fit: cover; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .gallery img { width: 100%; border-radius: 4px; display: block; background: #000; aspect-ratio: 1568/1096; object-fit: cover; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
   @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
-  #map { height: 320px; border-radius: 8px; }
-  .wf { width: 100%; border-radius: 6px; display: block; }
-  svg text { fill: var(--text-secondary); font-size: 12px; }
-  .tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
-         border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 13px;
-         box-shadow: 0 2px 8px rgba(0,0,0,.15); display: none; z-index: 1000; white-space: nowrap; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-  footer { color: var(--text-secondary); font-size: 13px; margin-top: 30px; }
-  a { color: var(--series-1); }
-  .empty { color: var(--text-secondary); padding: 20px 0; }
+  #map { height: 320px; border-radius: 4px; }
+  @media (prefers-color-scheme: dark) { #map .leaflet-tile-pane { filter: brightness(.8) sepia(.15); } }
+  .wf { width: 100%; border-radius: 4px; display: block; margin-top: 10px; }
+
+  .next { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .next .c { border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+  .next .d { font-size: 13px; color: var(--muted); }
+  .next .t { font-size: 28px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .next .s { font-size: 15px; color: var(--body); margin-top: 2px; }
+  .next .in { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .tip { position: fixed; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.2); display: none; z-index: 1000; white-space: nowrap; }
+  footer { color: var(--muted); font-size: 14px; padding: 56px 0 80px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Glasgow Ground Station</h1>
-  <p class="sub">Weather satellite images from the Russian Meteor-M satellites, received with a Raspberry Pi,
-    an RTL-SDR and a £30 antenna, then decoded automatically. Every pass gets recorded, analysed and published here.</p>
+<nav>
+  <span style="font-weight:600">Glasgow Ground Station</span>
+  <span class="links"><a href="#log">Pass log</a><a href="#next">Coming up</a><a href="https://github.com/SuperJosh800/glasgow-ground-station">GitHub</a></span>
+</nav>
 
-  <div class="tiles" id="tiles"></div>
+<header class="wrap">
+  <div class="eyebrow">A HOME-BUILT WEATHER SATELLITE STATION</div>
+  <h1 class="serif">A Raspberry Pi in my loft is listening to weather satellites.</h1>
+  <p class="lede">Every time a Meteor-M satellite passes over Glasgow, a £30 radio records it, a Pi decodes the pictures, and this page updates itself. Here's everything it has caught so far: the good passes and the duds.</p>
+</header>
 
-  <section class="card" id="latest-card">
-    <h2>Latest image</h2>
-    <div id="latest" class="empty">Loading…</div>
-  </section>
+<figure class="hero" id="hero"><p class="wrap empty">Loading…</p></figure>
 
-  <section class="card">
-    <h2>Does a higher pass give a stronger signal?</h2>
-    <p class="muted" style="margin-top:-6px">Each dot is one recorded pass. Signal is how far it rose above the noise;
-      SatDump needs about 3 dB to decode.</p>
+<section class="wrap"><div class="stats" id="stats"></div></section>
+
+<section class="wrap split">
+  <div class="text">
+    <h2 class="serif">What the data says so far</h2>
+    <ol class="findings" id="findings"></ol>
+  </div>
+  <div class="chart">
     <div class="legend">
-      <span><span class="badge ok"><span class="dot"></span></span>decoded</span>
-      <span><span class="badge"><span class="dot"></span></span>not decoded</span>
+      <span><span class="dot ok"></span>decoded</span>
+      <span><span class="dot bad"></span>decode failed</span>
+      <span><span class="dot"></span>too weak</span>
     </div>
     <div id="scatter"></div>
-  </section>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>All passes</h2>
-    <p class="muted" style="margin-top:-6px">Times are UK time. Click a pass to see its images, signal and ground track.</p>
-    <div class="scroll"><table id="passes"><thead><tr>
-      <th>Date</th><th>Satellite</th><th class="num">Max height</th><th>Path</th><th class="num">Peak signal</th><th>Result</th>
-    </tr></thead><tbody></tbody></table></div>
-  </section>
+<section class="wrap" id="log">
+  <h2 class="serif">Pass log</h2>
+  <p class="muted" style="margin-top:-6px">UK time. Click a pass to see its images, signal and ground track.</p>
+  <div class="scroll"><table id="passes"><thead><tr>
+    <th>When</th><th>Satellite</th><th class="num">Highest</th><th>Path</th><th class="num">Signal</th><th>Result</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
 
-  <section class="card" id="detail" hidden>
-    <h2 id="d-title"></h2>
+<section class="wrap" id="detail" hidden>
+  <div class="panel">
+    <h2 class="serif" id="d-title" style="font-size:36px"></h2>
     <p class="muted" id="d-meta" style="margin-top:-6px"></p>
     <div class="gallery" id="d-gallery"></div>
-    <div class="two" style="margin-top:20px">
+    <div class="two">
       <div>
-        <h2>Signal over the pass</h2>
+        <h3>Signal over the pass</h3>
         <div class="legend">
-          <span><span class="sw" style="background:var(--series-1)"></span>137.9 MHz</span>
-          <span><span class="sw" style="background:var(--series-2)"></span>137.1 MHz</span>
+          <span><span class="sw" style="background:var(--good)"></span>137.9 MHz</span>
+          <span><span class="sw" style="background:var(--bad)"></span>137.1 MHz</span>
         </div>
         <div id="d-signal"></div>
       </div>
       <div>
-        <h2>Ground track</h2>
+        <h3>Ground track</h3>
         <div id="map"></div>
         <p class="muted">Where the satellite was over the Earth during the pass.</p>
       </div>
     </div>
-    <div id="d-waterfall" style="margin-top:20px"></div>
-  </section>
+    <div id="d-waterfall" style="margin-top:28px"></div>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>Coming up</h2>
-    <div class="scroll"><table id="upcoming"><thead><tr>
-      <th>Satellite</th><th>Rises</th><th>Highest</th><th class="num">Max height</th><th>Starts in</th>
-    </tr></thead><tbody></tbody></table></div>
-  </section>
+<section class="wrap" id="next">
+  <h2 class="serif">Coming up</h2>
+  <div class="next" id="upcoming"></div>
+</section>
 
-  <footer id="foot">Code and notes: <a href="https://github.com/SuperJosh800/glasgow-ground-station">github.com/SuperJosh800/glasgow-ground-station</a></footer>
-</main>
+<footer class="wrap" id="foot">Built by Josh with an RTL-SDR Blog V3, a Raspberry Pi 4 and SatDump. Code on <a href="https://github.com/SuperJosh800/glasgow-ground-station">GitHub</a>.</footer>
 <div class="tip" id="tip"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 const UK = { timeZone: "Europe/London" };
 const fmtDate = s => new Date(s).toLocaleString("en-GB", { ...UK, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtDay = s => new Date(s).toLocaleDateString("en-GB", { ...UK, weekday: "short", day: "numeric", month: "short" });
 const fmtTime = s => new Date(s).toLocaleTimeString("en-GB", { ...UK, hour: "2-digit", minute: "2-digit" });
 const sat = s => (s || "").replace("METEOR-", "Meteor-");
 const db = v => { const r = Math.round(v * 10) / 10; return (r === 0 ? 0 : r).toFixed(1); };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const failed = p => !p.decoded && /fail/i.test(p.result || "");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const tip = document.getElementById("tip");
 function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = (e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
 function hideTip() { tip.style.display = "none"; }
@@ -152,7 +192,7 @@ function niceTicks(lo, hi, n) { const span = hi - lo || 1, step0 = span / n, mag
   const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag; const out = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; }
 
-let PASSES = [], map, trackLayer;
+let PASSES = [], UPCOMING = [], map, trackLayer;
 
 async function load() {
   const [p, u] = await Promise.all([
@@ -160,61 +200,90 @@ async function load() {
     fetch("data/upcoming.json", { cache: "no-store" }).then(r => r.json()).catch(() => ({ passes: [] })),
   ]);
   PASSES = p.passes;
-  tiles(p); latest(); scatter(); table(); upcoming(u.passes);
-  document.getElementById("foot").insertAdjacentHTML("beforeend", ` · Updated ${fmtDate(p.generated)}`);
+  UPCOMING = (u.passes || []).filter(x => new Date(x.set) > Date.now());
+  hero(); stats(); findings(); scatter(); table(); upcoming();
+  document.getElementById("foot").insertAdjacentHTML("beforeend", ` Last updated ${esc(fmtDate(p.generated))}.`);
   const first = PASSES.find(x => x.decoded) || PASSES[0];
   if (first) detail(first.name, false);
 }
 
-function tiles(p) {
-  const n = PASSES.length, dec = PASSES.filter(x => x.decoded).length;
-  const best = PASSES.reduce((m, x) => x.peak_snr_db != null && x.peak_snr_db > (m?.peak_snr_db ?? -1e9) ? x : m, null);
-  const last = PASSES[0];
-  const t = [
-    [n, "passes recorded"],
-    [dec, "decoded into images"],
-    [best ? db(best.peak_snr_db) + " dB" : "–", "strongest signal"],
-    [last ? fmtDate(last.rise) : "–", "last pass"],
-  ];
-  document.getElementById("tiles").innerHTML = t.map(([v, k]) => `<div class="tile"><div class="v">${esc(v)}</div><div class="k">${esc(k)}</div></div>`).join("");
+// the newest decoded image, full width
+function hero() {
+  const box = document.getElementById("hero");
+  const p = PASSES.find(x => x.images && x.images.length);
+  if (!p) { box.innerHTML = '<p class="wrap empty">No decoded images yet.</p>'; return; }
+  const img = p.images[0];
+  const fc = img.label.startsWith("False colour") ? " False colour: near infrared shown as red and green, visible light as blue, so cloud is white and land is yellow-green." : "";
+  box.innerHTML = `<a href="${img.full}" target="_blank" rel="noopener"><img src="${img.full}" alt="${esc(img.label)} from ${esc(sat(p.satellite))}, ${esc(fmtDate(p.rise))}"></a>
+    <figcaption><b>${esc(fmtDate(p.rise))}.</b> ${esc(sat(p.satellite))}, ${p.max_elevation_deg.toFixed(0)}° high, ${p.peak_snr_db == null ? "" : "peak signal " + db(p.peak_snr_db) + " dB."} ${esc(img.label)}.${fc}
+    <a href="#detail" onclick="detail('${p.name}')">All images from this pass</a></figcaption>`;
 }
 
-function latest() {
-  const box = document.getElementById("latest");
-  const p = PASSES.find(x => x.images && x.images.length);
-  if (!p) { box.textContent = "No decoded images yet."; return; }
-  const img = p.images[0];
-  box.className = "hero";
-  box.innerHTML = `<a href="${img.full}" target="_blank" rel="noopener"><img src="${img.full}" alt="${esc(img.label)}, ${esc(sat(p.satellite))}, ${esc(fmtDate(p.rise))}"></a>
-    <div><p style="margin-top:0"><strong>${esc(sat(p.satellite))}</strong><br>${esc(fmtDate(p.rise))}</p>
-    <p class="muted">${esc(img.label)}. Max height ${p.max_elevation_deg.toFixed(0)}°, peak signal ${(p.peak_snr_db == null ? "–" : db(p.peak_snr_db))} dB.
-    ${img.label.startsWith("False colour") ? "False colour: red and green show near infrared, blue shows visible light, so clouds look white and land looks yellow-green. Brightened and turned north-up; nothing is filled in." : ""}</p>
-    <p><a href="#detail" onclick="detail('${p.name}')">All images from this pass</a></p></div>`;
+function stats() {
+  const dec = PASSES.filter(x => x.decoded).length;
+  const best = PASSES.reduce((m, x) => x.peak_snr_db != null && x.peak_snr_db > (m?.peak_snr_db ?? -1e9) ? x : m, null);
+  const good = UPCOMING.find(x => x.max_elevation_deg >= 40);
+  const t = [
+    [PASSES.length, "passes recorded"],
+    [dec, "turned into pictures"],
+    [best ? db(best.peak_snr_db) + "<small> dB</small>" : "-", "strongest signal"],
+    [good ? fmtTime(good.rise) : "-", good ? `next good pass (${good.max_elevation_deg.toFixed(0)}°)` : "next good pass"],
+  ];
+  document.getElementById("stats").innerHTML = t.map(([v, k], i) =>
+    `<div><div class="v"${i === 1 ? ' style="color:var(--good)"' : ""}>${typeof v === "string" && v.includes("<small>") ? v : esc(v)}</div><div class="k">${esc(k)}</div></div>`).join("");
+}
+
+// three short findings worked out from the data, so they stay true as passes come in
+function findings() {
+  const ol = document.getElementById("findings"), out = [];
+  const withSig = PASSES.filter(p => p.peak_snr_db != null);
+  const low = withSig.filter(p => p.max_elevation_deg < 20);
+  if (low.length) {
+    const top = Math.max(...low.map(p => p.peak_snr_db));
+    out.push(`<b>Low passes are ${top < 1.5 ? "a waste" : "hit and miss"}.</b> ${low.length} pass${low.length > 1 ? "es" : ""} under 20° high, best signal ${db(top)} dB.`);
+  }
+  const dec = PASSES.filter(p => p.decoded);
+  if (dec.length) {
+    const els = dec.map(p => p.max_elevation_deg), lo = Math.min(...els).toFixed(0), hi = Math.max(...els).toFixed(0);
+    out.push(`<b>Every decode came from a high pass.</b> ${dec.length} decoded, all between ${lo}° and ${hi}° above the horizon.`);
+  }
+  const strongFails = PASSES.filter(p => failed(p) && p.peak_snr_db >= 3);
+  if (strongFails.length) {
+    out.push(`<b>A strong signal isn't always enough.</b> ${strongFails.length} pass${strongFails.length > 1 ? "es" : ""} over 3 dB still failed to decode, so something besides signal strength is going on.`);
+  }
+  ol.innerHTML = out.length ? out.map(s => `<li>${s}</li>`).join("") : "<li>Not enough passes yet.</li>";
 }
 
 function scatter() {
   const box = document.getElementById("scatter");
   const pts = PASSES.filter(p => p.peak_snr_db != null);
   if (!pts.length) { box.innerHTML = '<p class="empty">No passes yet.</p>'; return; }
-  const W = 960, H = 300, m = { l: 48, r: 16, t: 12, b: 40 };
-  const ymax = Math.max(10, ...pts.map(p => p.peak_snr_db)) * 1.1, ymin = Math.min(-1, ...pts.map(p => p.peak_snr_db));
+  const W = 640, H = 340, m = { l: 46, r: 12, t: 12, b: 42 };
+  const ymax = Math.max(10, ...pts.map(p => p.peak_snr_db)) * 1.08, ymin = Math.min(-1, ...pts.map(p => p.peak_snr_db));
   const x = v => m.l + v / 90 * (W - m.l - m.r), y = v => H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b);
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Peak signal against maximum elevation for each pass" });
-  for (const t of niceTicks(ymin, ymax, 5)) { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Peak signal against how high each pass went" });
+  for (const t of niceTicks(ymin, ymax, 5)) { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--line)" }, svg);
     el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = t + " dB"; }
   for (const t of [0, 15, 30, 45, 60, 75, 90]) el("text", { x: x(t), y: H - m.b + 18, "text-anchor": "middle" }, svg).textContent = t + "°";
-  el("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle" }, svg).textContent = "Maximum height of the pass above the horizon";
-  el("line", { x1: m.l, x2: W - m.r, y1: y(3), y2: y(3), stroke: "var(--axis)", "stroke-dasharray": "4 4" }, svg);
-  el("text", { x: W - m.r, y: y(3) - 6, "text-anchor": "end" }, svg).textContent = "≈ decode threshold (3 dB)";
+  el("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle" }, svg).textContent = "How high the satellite got (90° = straight overhead)";
+  el("line", { x1: m.l, x2: W - m.r, y1: y(3), y2: y(3), stroke: "var(--faint)", "stroke-dasharray": "4 4" }, svg);
+  el("text", { x: m.l + 6, y: y(3) - 6 }, svg).textContent = "≈ 3 dB needed to decode";
   for (const p of pts) {
-    const c = el("circle", { cx: x(p.max_elevation_deg), cy: y(p.peak_snr_db), r: 6, "stroke-width": 2,
-      stroke: "var(--series-1)", fill: p.decoded ? "var(--series-1)" : "var(--surface-1)", style: "cursor:pointer" }, svg);
+    const col = p.decoded ? "var(--good)" : failed(p) ? "var(--bad)" : "var(--faint)";
+    const c = el("circle", { cx: x(p.max_elevation_deg), cy: y(p.peak_snr_db), r: 6, "stroke-width": 2, stroke: col,
+      fill: (p.decoded || failed(p)) ? col : "var(--bg)", style: "cursor:pointer" }, svg);
     const hit = el("circle", { cx: x(p.max_elevation_deg), cy: y(p.peak_snr_db), r: 14, fill: "transparent", style: "cursor:pointer" }, svg);
-    const html = `<strong>${esc(sat(p.satellite))}</strong> · ${esc(fmtDate(p.rise))}<br>${p.max_elevation_deg.toFixed(0)}° max, peak ${db(p.peak_snr_db)} dB<br>${esc(p.result)}${p.antenna ? "<br>" + esc(p.antenna) : ""}`;
+    const html = `<strong>${esc(sat(p.satellite))}</strong> · ${esc(fmtDate(p.rise))}<br>${p.max_elevation_deg.toFixed(0)}° high, peak ${db(p.peak_snr_db)} dB<br>${esc(p.result)}${p.antenna ? "<br>" + esc(p.antenna) : ""}`;
     for (const n of [c, hit]) { n.addEventListener("mousemove", e => showTip(e, html)); n.addEventListener("mouseleave", hideTip);
       n.addEventListener("click", () => detail(p.name)); }
   }
   box.appendChild(svg);
+}
+
+function resultCell(p) {
+  const cls = p.decoded ? "res-ok" : failed(p) ? "res-bad" : "res-weak";
+  const txt = p.decoded ? `Decoded · ${p.images.length} image${p.images.length === 1 ? "" : "s"}` : failed(p) ? "Decode failed" : "Too weak";
+  return `<span class="${cls}">${txt}</span>`;
 }
 
 function table() {
@@ -224,8 +293,8 @@ function table() {
     <td>${esc(fmtDate(p.rise))}</td><td>${esc(sat(p.satellite))}</td>
     <td class="num">${p.max_elevation_deg?.toFixed(0)}°</td>
     <td>${esc(p.rise_dir)} → ${esc(p.peak_dir)} → ${esc(p.set_dir)}</td>
-    <td class="num">${p.peak_snr_db == null ? "–" : db(p.peak_snr_db) + " dB"}</td>
-    <td><span class="badge${p.decoded ? " ok" : ""}"><span class="dot"></span>${esc(p.result)}</span></td></tr>`).join("");
+    <td class="num">${p.peak_snr_db == null ? "-" : db(p.peak_snr_db) + " dB"}</td>
+    <td>${resultCell(p)}</td></tr>`).join("");
   tb.querySelectorAll("tr.click").forEach(r => r.addEventListener("click", () => detail(r.dataset.n)));
 }
 
@@ -233,38 +302,38 @@ function detail(name, scroll = true) {
   const p = PASSES.find(x => x.name === name); if (!p) return;
   document.querySelectorAll("#passes tr").forEach(r => r.classList.toggle("sel", r.dataset.n === name));
   const d = document.getElementById("detail"); d.hidden = false;
-  document.getElementById("d-title").textContent = `${sat(p.satellite)} · ${fmtDate(p.rise)}`;
+  document.getElementById("d-title").textContent = `${sat(p.satellite)}, ${fmtDate(p.rise)}`;
   document.getElementById("d-meta").textContent =
     `Rose ${p.rise_dir} at ${fmtTime(p.rise)}, highest ${p.max_elevation_deg.toFixed(0)}° ${p.peak_dir} at ${fmtTime(p.peak)}, set ${p.set_dir} at ${fmtTime(p.set)}. ` +
     (p.peak_snr_db != null ? `Peak signal ${db(p.peak_snr_db)} dB${p.frequency_mhz ? " at " + p.frequency_mhz + " MHz" : ""}. ` : "") +
     `Result: ${p.result}.` + (p.antenna ? ` Antenna: ${p.antenna}.` : "") + (p.note ? ` ${p.note}` : "");
   document.getElementById("d-gallery").innerHTML = p.images.length
-    ? p.images.map(i => `<a href="${i.full}" target="_blank" rel="noopener"><img loading="lazy" src="${i.thumb}" alt="${esc(i.label)}"><div>${esc(i.label)}</div></a>`).join("")
-    : '<p class="muted">No images for this pass: the signal was too weak to decode.</p>';
+    ? p.images.map(i => `<a href="${i.full}" target="_blank" rel="noopener"><img loading="lazy" src="${i.thumb}" alt="${esc(i.label)}">${esc(i.label)}</a>`).join("")
+    : `<p class="muted">No images for this pass: ${failed(p) ? "the decoder couldn't lock on to the signal." : "the signal was too weak to decode."}</p>`;
   signal(p);
   track(p);
   document.getElementById("d-waterfall").innerHTML = p.waterfall
-    ? `<h2>Waterfall</h2><p class="muted" style="margin-top:-6px">The raw radio signal over the whole recording: frequency left to right, time top to bottom. A satellite shows up as a bright band under the 137.9 or 137.1 mark.</p><a href="${p.waterfall}" target="_blank" rel="noopener"><img class="wf" loading="lazy" src="${p.waterfall}" alt="Waterfall of the recording"></a>` : "";
+    ? `<h3>Waterfall</h3><p class="muted" style="margin:0">The raw radio signal over the whole recording: frequency left to right, time top to bottom. A satellite shows up as a bright band under the 137.9 or 137.1 mark.</p><a href="${p.waterfall}" target="_blank" rel="noopener"><img class="wf" loading="lazy" src="${p.waterfall}" alt="Waterfall of the recording"></a>` : "";
   if (scroll) d.scrollIntoView({ behavior: "smooth" });
 }
 
 function signal(p) {
   const box = document.getElementById("d-signal"); box.innerHTML = "";
-  const pr = p.profile; if (!pr.length) { box.innerHTML = '<p class="muted">No signal data.</p>'; return; }
+  const pr = p.profile || []; if (!pr.length) { box.innerHTML = '<p class="muted">No signal data.</p>'; return; }
   const W = 460, H = 240, m = { l: 44, r: 12, t: 10, b: 34 };
   const vals = pr.flatMap(r => [r["137.1"], r["137.9"]]);
   const ymin = Math.min(-1, ...vals), ymax = Math.max(4, ...vals) * 1.1, tmax = pr[pr.length - 1].t_s || 1;
   const x = t => m.l + t / tmax * (W - m.l - m.r), y = v => H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b);
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Signal strength over the pass at 137.1 and 137.9 MHz" });
-  for (const t of niceTicks(ymin, ymax, 4)) { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+  for (const t of niceTicks(ymin, ymax, 4)) { el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "var(--line)" }, svg);
     el("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = t + " dB"; }
   for (let t = 0; t <= tmax; t += 120) el("text", { x: x(t), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = (t / 60) + " min";
   el("text", { x: (m.l + W - m.r) / 2, y: H - 2, "text-anchor": "middle" }, svg).textContent = "Time into the recording";
-  for (const [k, col] of [["137.1", "var(--series-2)"], ["137.9", "var(--series-1)"]]) {
+  for (const [k, col] of [["137.1", "var(--bad)"], ["137.9", "var(--good)"]]) {
     el("path", { d: pr.map((r, i) => (i ? "L" : "M") + x(r.t_s).toFixed(1) + " " + y(r[k]).toFixed(1)).join(" "),
       fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
   }
-  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--axis)", visibility: "hidden" }, svg);
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--faint)", visibility: "hidden" }, svg);
   const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
   hit.addEventListener("mousemove", e => {
     const b = svg.getBoundingClientRect(), t = ((e.clientX - b.left) / b.width * W - m.l) / (W - m.l - m.r) * tmax;
@@ -284,28 +353,34 @@ function track(p) {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   }
   if (trackLayer) trackLayer.remove();
-  const pts = p.track.map(t => [t.lat, t.lon]);
+  const pts = (p.track || []).map(t => [t.lat, t.lon]);
   if (!pts.length) { map.setView([56, -4], 4); return; }
+  const col = css("--good-hover") || "#2E5E8C";
   trackLayer = L.layerGroup([
-    L.polyline(pts, { color: getComputedStyle(document.documentElement).getPropertyValue("--series-1").trim(), weight: 3 }),
-    L.circleMarker(pts[0], { radius: 4 }).bindTooltip("start of pass"),
-    L.circleMarker(pts[pts.length - 1], { radius: 4 }).bindTooltip("end of pass"),
+    L.polyline(pts, { color: css("--bad"), weight: 3 }),
+    L.circleMarker(pts[0], { radius: 4, color: col }).bindTooltip("start of pass"),
+    L.circleMarker(pts[pts.length - 1], { radius: 4, color: col }).bindTooltip("end of pass"),
   ]).addTo(map);
   setTimeout(() => { map.invalidateSize(); map.fitBounds(L.polyline(pts).getBounds(), { padding: [20, 20] }); }, 50);
 }
 
-function upcoming(list) {
-  const tb = document.querySelector("#upcoming tbody");
-  const now = Date.now(), soon = (list || []).filter(p => new Date(p.set) > now).slice(0, 8);
-  if (!soon.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">No predictions available.</td></tr>'; return; }
-  const draw = () => { const t = Date.now();
-    tb.innerHTML = soon.map(p => { const s = (new Date(p.rise) - t) / 1000;
-      const when = s <= 0 ? "passing now" : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
-      return `<tr><td>${esc(sat(p.satellite))}</td><td>${esc(fmtTime(p.rise))}</td><td>${esc(fmtTime(p.peak))}</td><td class="num">${p.max_elevation_deg.toFixed(0)}°</td><td>${when}</td></tr>`; }).join(""); };
+// the next six passes as cards, with a live countdown
+function upcoming() {
+  const box = document.getElementById("upcoming");
+  const soon = UPCOMING.slice(0, 6);
+  if (!soon.length) { box.innerHTML = '<p class="empty">No predictions available.</p>'; return; }
+  const today = fmtDay(Date.now());
+  const draw = () => { const now = Date.now();
+    box.innerHTML = soon.map(p => { const s = (new Date(p.rise) - now) / 1000;
+      const when = s <= 0 ? "passing now" : s < 3600 ? `in ${Math.floor(s / 60)} min` : `in ${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+      const el = p.max_elevation_deg, chance = el >= 40 ? `<span style="color:var(--good)">good chance</span>` : el >= 25 ? "maybe" : "low pass";
+      const day = fmtDay(p.rise) === today ? "Today" : fmtDay(p.rise);
+      return `<div class="c"><div class="d">${esc(day)}</div><div class="t">${esc(fmtTime(p.rise))}</div>
+        <div class="s">${esc(sat(p.satellite))} · ${el.toFixed(0)}° · ${chance}</div><div class="in">${when}</div></div>`; }).join(""); };
   draw(); setInterval(draw, 30000);
 }
 
-load().catch(e => { document.getElementById("latest").textContent = "Could not load data: " + e; });
+load().catch(e => { document.getElementById("hero").innerHTML = '<p class="wrap empty">Could not load data: ' + esc(e) + "</p>"; });
 </script>
 </body>
 </html>
