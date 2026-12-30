@@ -75,6 +75,16 @@
   td.num, th.num { text-align: right; }
   tbody tr.click { cursor: pointer; }
   tbody tr.click:hover, tbody tr.sel { background: var(--card); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: inherit; font-size: 14px; color: var(--body); background: transparent; border: 1px solid var(--line);
+          border-radius: 999px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+  .chip:hover { border-color: var(--faint); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .sort { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .sort select { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 40px; }
+  .more { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .more button { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
   .res-ok { color: var(--good); font-weight: 600; }
   .res-bad { color: var(--bad); }
   .res-weak { color: var(--muted); }
@@ -135,9 +145,20 @@
 <section class="wrap" id="log">
   <h2 class="serif">Pass log</h2>
   <p class="muted" style="margin-top:-6px">UK time. Click a pass to see its images, signal and ground track.</p>
+  <div class="toolbar">
+    <div class="chips" id="filters" role="group" aria-label="Show passes"></div>
+    <label class="sort">Sort by
+      <select id="sortby">
+        <option value="new">Newest first</option>
+        <option value="signal">Strongest signal</option>
+        <option value="high">Highest pass</option>
+      </select>
+    </label>
+  </div>
   <div class="scroll"><table id="passes"><thead><tr>
     <th>When</th><th>Satellite</th><th class="num">Highest</th><th>Path</th><th class="num">Signal</th><th>Result</th>
   </tr></thead><tbody></tbody></table></div>
+  <div class="more" id="more"></div>
 </section>
 
 <section class="wrap" id="detail" hidden>
@@ -202,6 +223,7 @@ async function load() {
   PASSES = p.passes;
   UPCOMING = (u.passes || []).filter(x => new Date(x.set) > Date.now());
   hero(); stats(); findings(); scatter(); table(); upcoming();
+  document.getElementById("sortby").addEventListener("change", e => { LOG.sort = e.target.value; LOG.limit = 10; table(); });
   document.getElementById("foot").insertAdjacentHTML("beforeend", ` Last updated ${esc(fmtDate(p.generated))}.`);
   const first = PASSES.find(x => x.decoded) || PASSES[0];
   if (first) detail(first.name, false);
@@ -286,20 +308,48 @@ function resultCell(p) {
   return `<span class="${cls}">${txt}</span>`;
 }
 
+// pass log: filter by result, sort, and show 10 at a time so the page doesn't grow forever
+const LOG = { filter: "all", sort: "new", limit: 10 };
+const kind = p => p.decoded ? "ok" : failed(p) ? "bad" : "weak";
+const FILTERS = [["all", "All"], ["ok", "Decoded"], ["bad", "Failed"], ["weak", "Too weak"]];
+
 function table() {
+  const count = k => k === "all" ? PASSES.length : PASSES.filter(p => kind(p) === k).length;
+  document.getElementById("filters").innerHTML = FILTERS.map(([k, label]) =>
+    `<button type="button" class="chip" data-k="${k}" aria-pressed="${LOG.filter === k}">${label} (${count(k)})</button>`).join("");
+  document.querySelectorAll("#filters .chip").forEach(b => b.addEventListener("click", () => {
+    LOG.filter = b.dataset.k; LOG.limit = 10; table(); }));
+
+  let rows = PASSES.filter(p => LOG.filter === "all" || kind(p) === LOG.filter);
+  if (LOG.sort === "new") rows = [...rows].sort((a, b) => new Date(b.rise) - new Date(a.rise));
+  if (LOG.sort === "signal") rows = [...rows].sort((a, b) => (b.peak_snr_db ?? -99) - (a.peak_snr_db ?? -99));
+  if (LOG.sort === "high") rows = [...rows].sort((a, b) => b.max_elevation_deg - a.max_elevation_deg);
+  const shown = rows.slice(0, LOG.limit);
+
   const tb = document.querySelector("#passes tbody");
-  if (!PASSES.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No passes yet.</td></tr>'; return; }
-  tb.innerHTML = PASSES.map(p => `<tr class="click" data-n="${esc(p.name)}">
+  tb.innerHTML = shown.length ? shown.map(p => `<tr class="click" data-n="${esc(p.name)}">
     <td>${esc(fmtDate(p.rise))}</td><td>${esc(sat(p.satellite))}</td>
     <td class="num">${p.max_elevation_deg?.toFixed(0)}°</td>
     <td>${esc(p.rise_dir)} → ${esc(p.peak_dir)} → ${esc(p.set_dir)}</td>
     <td class="num">${p.peak_snr_db == null ? "-" : db(p.peak_snr_db) + " dB"}</td>
-    <td>${resultCell(p)}</td></tr>`).join("");
+    <td>${resultCell(p)}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">No passes match.</td></tr>';
   tb.querySelectorAll("tr.click").forEach(r => r.addEventListener("click", () => detail(r.dataset.n)));
+  const sel = document.querySelector("#detail:not([hidden]) #d-title") && LOG.selected;
+  if (sel) tb.querySelectorAll("tr").forEach(r => r.classList.toggle("sel", r.dataset.n === sel));
+
+  const more = document.getElementById("more");
+  const left = rows.length - shown.length;
+  more.innerHTML = rows.length ? `<span>Showing ${shown.length} of ${rows.length}</span>` +
+    (left > 0 ? `<button type="button" id="more-btn">Show ${Math.min(10, left)} more</button>` : "") +
+    (LOG.limit > 10 ? `<button type="button" id="less-btn">Show fewer</button>` : "") : "";
+  document.getElementById("more-btn")?.addEventListener("click", () => { LOG.limit += 10; table(); });
+  document.getElementById("less-btn")?.addEventListener("click", () => { LOG.limit = 10; table();
+    document.getElementById("log").scrollIntoView({ behavior: "smooth" }); });
 }
 
 function detail(name, scroll = true) {
   const p = PASSES.find(x => x.name === name); if (!p) return;
+  LOG.selected = name;
   document.querySelectorAll("#passes tr").forEach(r => r.classList.toggle("sel", r.dataset.n === name));
   const d = document.getElementById("detail"); d.hidden = false;
   document.getElementById("d-title").textContent = `${sat(p.satellite)}, ${fmtDate(p.rise)}`;
