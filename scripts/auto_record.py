@@ -13,7 +13,8 @@ For each pass:
   3. measure the signal (dB over time at 137.1 / 137.9 MHz) and draw a waterfall
   4. if there was a signal, decode it with SatDump (docker) into images
   5. delete the raw recording (unless KEEP_RAW says otherwise) and SatDump's big
-     .soft file. The .cadu (decoded data frames, a few MB) is kept: SatDump can
+     .soft file. A failed decode keeps only FAILED_KEEP_MIN minutes around the
+     strongest signal, so it can be retried without a 4 GB file. The .cadu (decoded data frames, a few MB) is kept: SatDump can
      re-make the images from it later
   6. write pass.json: pass details, ground track, signal timeline, decode result
   7. run scripts/sync_to_laptop.sh to move everything off the SD card
@@ -62,6 +63,8 @@ GAIN_DB = CFG.get("GAIN_DB", "40")
 DECODE_MIN_DB = float(CFG.get("DECODE_MIN_DB", 3))   # don't bother decoding below this
 KEEP_RAW = CFG.get("KEEP_RAW", "none")                # none | good | all
 GOOD_DB = float(CFG.get("GOOD_DB", 6))                # "good" pass, for KEEP_RAW=good
+FAILED_KEEP_MIN = float(CFG.get("FAILED_KEEP_MIN", 4))  # failed decode: keep this many minutes
+                                                        # around the peak (0 = keep it all)
 SATDUMP_IMAGE = CFG.get("SATDUMP_IMAGE", "satdump")
 
 
@@ -172,6 +175,26 @@ def decode(raw, pass_dir, freq_mhz):
     return result.returncode == 0 and len(images) > 0, sorted(images), seconds
 
 
+def trim_raw(raw, peak_s, minutes):
+    """Cut the recording down to `minutes` centred on the strongest signal.
+    Saves ~75% of the space on a 16 minute pass, and the part that matters is kept.
+    Returns where the kept piece starts (seconds into the original) and its length."""
+    bytes_per_s = SAMPLE_RATE * 2                    # cu8: one byte I + one byte Q per sample
+    total_s = os.path.getsize(raw) // bytes_per_s
+    keep_s = int(minutes * 60)
+    if keep_s <= 0 or keep_s >= total_s:
+        return 0, total_s                            # nothing to cut
+    start_s = int(peak_s) - keep_s // 2
+    start_s = max(0, min(start_s, total_s - keep_s))  # stay inside the recording
+    tmp = raw + ".trim"
+    with open(raw, "rb") as src, open(tmp, "wb") as dst:
+        src.seek(start_s * bytes_per_s)
+        for _ in range(keep_s):                      # copy one second at a time (4 MB)
+            dst.write(src.read(bytes_per_s))
+    os.replace(tmp, raw)
+    return start_s, keep_s
+
+
 def process(ts, here, p, pass_dir, raw, started):
     meta = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in p.items() if k != "_sat"}
     meta.update(centre_hz=CENTRE_HZ, sample_rate=SAMPLE_RATE, gain_db=float(GAIN_DB),
@@ -205,6 +228,13 @@ def process(ts, here, p, pass_dir, raw, started):
     if meta["decode"].get("ran") and not meta["decode"].get("ok"):
         keep = True   # there was a signal but SatDump failed: keep the raw so it can be retried
     meta["raw_kept"] = bool(keep and os.path.exists(raw))
+    # failed decode (and not kept in full for another reason): only keep the strong part,
+    # so it syncs to the laptop in minutes rather than an hour
+    if (meta["raw_kept"] and KEEP_RAW != "all" and not (KEEP_RAW == "good" and peak >= GOOD_DB)
+            and meta["signal"].get("peak_t_s") is not None and FAILED_KEEP_MIN > 0):
+        start_s, secs = trim_raw(raw, meta["signal"]["peak_t_s"], FAILED_KEEP_MIN)
+        meta["raw_trimmed"] = {"start_s": start_s, "seconds": secs}
+        log(f"kept {secs}s of the recording from {start_s}s in ({os.path.getsize(raw) // 1_000_000} MB)")
     if not keep and os.path.exists(raw):
         os.remove(raw)
     with open(os.path.join(pass_dir, "pass.json"), "w") as f:
