@@ -150,6 +150,8 @@ def upcoming(hours=24, min_el=10):
     """Next passes, from fresh orbit data. Uses the rough city-centre coordinates."""
     try:
         from skyfield.api import load, wgs84
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from tle import get_sat
     except ImportError:
         return []
     ts = load.timescale()
@@ -160,14 +162,10 @@ def upcoming(hours=24, min_el=10):
     cache = os.path.expanduser("~/.cache/ground-station")
     os.makedirs(cache, exist_ok=True)
     for name, norad in SATS.items():
-        fname = os.path.join(cache, f"tle_{norad}.txt")
         try:
-            sat = load.tle_file(f"https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=TLE",
-                                filename=fname, reload=True)[0]
+            sat = get_sat(norad, cache)             # re-downloaded at most every 6 h (tle.py)
         except Exception:
-            if not os.path.exists(fname):
-                continue
-            sat = load.tle_file(fname)[0]
+            continue                                # no orbit data at all: skip this satellite
         times, events = sat.find_events(here, t0, t1, altitude_degrees=0.0)
         rise = peak = None
         for t, e in zip(times, events):

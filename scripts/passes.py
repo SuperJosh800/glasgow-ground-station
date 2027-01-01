@@ -4,7 +4,7 @@
 Usage: python3 scripts/passes.py [hours] [min_elevation_deg]
   e.g. python3 scripts/passes.py 24 30
 
-Downloads current orbit data (TLEs) from CelesTrak, then prints each pass:
+Gets orbit data (TLEs) from CelesTrak (at most every 6 h, see tle.py), then prints each pass:
 rise time, time and height of the highest point, set time, and the direction
 of the rise, the highest point and the set.
 Times are UK local time. Uses the station coords from config/station.env
@@ -18,14 +18,17 @@ from zoneinfo import ZoneInfo
 
 from skyfield.api import load, wgs84
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tle import get_sat  # noqa: E402
+
 HOURS = float(sys.argv[1]) if len(sys.argv) > 1 else 24
 MIN_EL = float(sys.argv[2]) if len(sys.argv) > 2 else 10
 SATS = {"METEOR-M2 3": 57166, "METEOR-M2 4": 59051}
 UK = ZoneInfo("Europe/London")
 
 
-def station():
-    """Read lat/lon/alt from config/station.env, falling back to the example."""
+def read_config():
+    """Settings from config/station.env, falling back to the example."""
     here = os.path.join(os.path.dirname(__file__), "..", "config")
     cfg = {}
     for name in ("station.env", "station.env.example"):
@@ -36,6 +39,11 @@ def station():
                     k, v = line.strip().split("=", 1)
                     cfg[k] = v
             break
+    return cfg
+
+
+def station(cfg):
+    """The station's lat/lon/alt."""
     return wgs84.latlon(float(cfg.get("STATION_LAT", 55.86)),
                         float(cfg.get("STATION_LON", -4.25)),
                         elevation_m=float(cfg.get("STATION_ALT_M", 40)))
@@ -49,14 +57,15 @@ def compass(az):
 
 def main():
     ts = load.timescale()
-    here = station()
+    cfg = read_config()
+    here = station(cfg)
+    cache = cfg.get("RECORD_DIR", "~/recordings")   # share auto_record.py's saved orbit data
     t0 = ts.now()
     t1 = ts.from_datetime(t0.utc_datetime() + timedelta(hours=HOURS))
 
     passes = []
     for name, norad in SATS.items():
-        url = f"https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=TLE"
-        sat = load.tle_file(url, filename=f"tle_{norad}.txt", reload=True)[0]
+        sat = get_sat(norad, cache)
         times, events = sat.find_events(here, t0, t1, altitude_degrees=10.0)
         rise = peak = None
         for t, e in zip(times, events):

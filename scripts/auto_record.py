@@ -34,6 +34,7 @@ from skyfield.api import load, wgs84
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyse_pass  # noqa: E402
+from tle import get_sat  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SATS = {"METEOR-M2 3": 57166, "METEOR-M2 4": 59051}
@@ -79,17 +80,8 @@ def compass(az):
 
 
 def load_sats():
-    """Fresh TLEs from CelesTrak; fall back to the last download if offline."""
-    sats = {}
-    for name, norad in SATS.items():
-        url = f"https://celestrak.org/NORAD/elements/gp.php?CATNR={norad}&FORMAT=TLE"
-        fname = os.path.join(REC_DIR, f"tle_{norad}.txt")
-        try:
-            sats[name] = load.tle_file(url, filename=fname, reload=True)[0]
-        except Exception as e:
-            log(f"TLE download failed for {name} ({e}), using cached copy")
-            sats[name] = load.tle_file(fname)[0]
-    return sats
+    """Orbit data for each satellite (re-downloaded at most every 6 h, see tle.py)."""
+    return {name: get_sat(norad, REC_DIR) for name, norad in SATS.items()}
 
 
 def upcoming_passes(ts, here, sats, hours=24):
